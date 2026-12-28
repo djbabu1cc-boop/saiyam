@@ -41,7 +41,7 @@ jobs:
       - name: Run unit tests
         shell: pwsh
         run: |
-          pytest tests/test_pdf_ocr_app.py -v
+          python -m pytest tests/test_pdf_ocr_app.py -v
 
       - name: Build standalone EXE with PyInstaller
         shell: pwsh
