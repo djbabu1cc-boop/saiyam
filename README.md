@@ -118,6 +118,9 @@ python -m src --input path/to/pdfs --output out --format xlsx
 
 # Keep recurring headers/footers and page numbers
 python -m src --input doc.pdf --output out --no-strip-headers --no-strip-page-numbers
+
+# Disable OCR (fast digital-text-only extraction)
+python -m src --input doc.pdf --output out --no-ocr
 ```
 
 ---

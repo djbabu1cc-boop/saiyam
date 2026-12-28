@@ -69,6 +69,7 @@ def run_cli(argv: list[str] | None = None) -> int:
     extractor = PDFExtractor(
         min_digital_chars=args.min_chars,
         min_char_density=cfg.min_char_density,
+        enable_ocr=not args.no_ocr,
         ocr_dpi=args.dpi,
         ocr_engine=args.ocr_engine,
         ocr_language=args.ocr_lang,
