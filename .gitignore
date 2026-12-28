@@ -28,3 +28,6 @@ Thumbs.db
 
 # Local output
 *.xlsx
+extracted_output/
+config.local.json
+*.log
