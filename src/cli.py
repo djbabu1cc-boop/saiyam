@@ -28,7 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--input", "-i", help="PDF file or folder containing PDFs.")
     parser.add_argument("--output", "-o", default="extracted_output", help="Output directory (default: extracted_output).")
-    parser.add_argument("--format", "-f", choices=["md", "txt", "json"], default="md", help="Output format (default: md).")
+    parser.add_argument("--format", "-f", choices=["md", "txt", "json", "xlsx"], default="md", help="Output format (default: md).")
     parser.add_argument("--dpi", type=int, default=300, help="OCR render DPI for scanned pages (default: 300).")
     parser.add_argument("--ocr-engine", choices=["auto", "tesseract", "rapidocr"], default="auto", help="OCR backend (default: auto).")
     parser.add_argument("--ocr-lang", default="eng", help="OCR language code for Tesseract (default: eng).")

@@ -20,7 +20,7 @@ A standalone Python desktop application (packaged as a Windows `.exe`) that extr
   - Merges broken line wraps and repairs hyphenated words across line breaks.
   - Optionally strips recurring headers/footers and standalone page numbers.
   - Detects headings (`##`), basic pipe tables (`| col | col |`), and inserts `<!-- Page N -->` / `---` markers in Markdown.
-  - Exports `.md`, `.txt`, or `.json` (with per-page metadata, character density, and OCR flags), plus an optional `manifest.json` summary.
+  - Exports `.md`, `.txt`, `.json` (with per-page metadata, character density, and OCR flags), or formatted `.xlsx` (Excel workbook with `Summary` and `Pages` sheets), plus an optional `manifest.json` summary.
 - **Desktop GUI & CLI**
   - Clean `tkinter`/`ttk` GUI with file/folder picker, output format selector, OCR DPI & low-confidence threshold controls, progress bar, live log, and a **Low-Confidence OCR Pages** report tab.
   - Minimal CLI mode for scripting and batch automation.
@@ -112,6 +112,9 @@ python -m src --input path/to/pdfs --output extracted_output --format md
 
 # Extract to JSON with custom DPI and confidence threshold
 python -m src --input scan.pdf --output out --format json --dpi 300 --low-conf 75
+
+# Extract to a formatted Excel workbook (.xlsx with Summary and Pages sheets)
+python -m src --input path/to/pdfs --output out --format xlsx
 
 # Keep recurring headers/footers and page numbers
 python -m src --input doc.pdf --output out --no-strip-headers --no-strip-page-numbers

@@ -234,6 +234,106 @@ def format_document(
     return "\n".join(lines).strip() + "\n"
 
 
+def write_excel_output(
+    doc: DocumentResult,
+    out_path: Path,
+    *,
+    strip_headers_footers: bool = True,
+    strip_page_numbers: bool = True,
+    include_page_markers: bool = True,  # kept for signature symmetry
+) -> Path:
+    """Write extracted document data to a formatted Excel (.xlsx) workbook."""
+    del include_page_markers
+    import openpyxl
+    from openpyxl.styles import Alignment, Font, PatternFill
+
+    repeated = (
+        detect_repeated_headers_footers([p.text for p in doc.pages])
+        if strip_headers_footers
+        else set()
+    )
+
+    wb = openpyxl.Workbook()
+    header_fill = PatternFill(start_color="1F4E78", end_color="1F4E78", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True)
+    warn_fill = PatternFill(start_color="FCE4D6", end_color="FCE4D6", fill_type="solid")
+
+    # Summary sheet
+    ws_sum = wb.active
+    ws_sum.title = "Summary"
+    ws_sum.append(["Field", "Value"])
+    for cell in ws_sum[1]:
+        cell.fill = header_fill
+        cell.font = header_font
+    summary_rows = [
+        ("Source File", doc.file_name),
+        ("Total Pages", doc.total_pages),
+        ("Digital Pages", doc.digital_pages),
+        ("OCR Pages", doc.ocr_pages),
+        ("Failed Pages", doc.failed_pages),
+        ("Low-Confidence OCR Pages", len(doc.low_confidence_pages)),
+        ("Errors", "; ".join(doc.errors) if doc.errors else "None"),
+    ]
+    for label, value in summary_rows:
+        ws_sum.append([label, value])
+    ws_sum.column_dimensions["A"].width = 28
+    ws_sum.column_dimensions["B"].width = 60
+
+    # Pages sheet
+    ws = wb.create_sheet(title="Pages")
+    headers = [
+        "Page",
+        "Method",
+        "Char Count",
+        "Char Density",
+        "OCR Engine",
+        "OCR Confidence %",
+        "Low Confidence",
+        "Warnings",
+        "Extracted Text",
+    ]
+    ws.append(headers)
+    for cell in ws[1]:
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(vertical="center")
+
+    for p in doc.pages:
+        cleaned = clean_page_text(
+            p.text,
+            strip_headers_footers=strip_headers_footers,
+            strip_page_numbers=strip_page_numbers,
+            repeated_lines=repeated,
+            markdown=False,
+        )
+        ws.append(
+            [
+                p.page_number,
+                p.method,
+                p.char_count,
+                p.char_density,
+                p.ocr_engine or "",
+                p.ocr_confidence if p.ocr_confidence is not None else "",
+                "YES" if p.low_confidence else "NO",
+                "; ".join(p.warnings) if p.warnings else (p.error or ""),
+                cleaned,
+            ]
+        )
+        row_idx = ws.max_row
+        ws.cell(row=row_idx, column=9).alignment = Alignment(wrap_text=True, vertical="top")
+        if p.low_confidence or p.error:
+            ws.cell(row=row_idx, column=7).fill = warn_fill
+
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = f"A1:I{ws.max_row}"
+    widths = {"A": 8, "B": 11, "C": 12, "D": 13, "E": 13, "F": 17, "G": 15, "H": 32, "I": 85}
+    for col, width in widths.items():
+        ws.column_dimensions[col].width = width
+
+    wb.save(str(out_path))
+    return out_path
+
+
 def write_document_output(
     doc: DocumentResult,
     output_dir: str | Path,
@@ -245,6 +345,8 @@ def write_document_output(
     out_dir.mkdir(parents=True, exist_ok=True)
     ext = output_format.lower().lstrip(".")
     out_path = out_dir / f"{Path(doc.file_name).stem}.{ext}"
+    if ext == "xlsx":
+        return write_excel_output(doc, out_path, **format_kwargs)  # type: ignore[arg-type]
     content = format_document(doc, output_format=ext, **format_kwargs)  # type: ignore[arg-type]
     out_path.write_text(content, encoding="utf-8")
     return out_path
