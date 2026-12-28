@@ -1,26 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "invoice-extractor"
+name = "pdf-text-ocr-extractor"
 version = "1.0.0"
-description = "Batch-extract invoice fields (Invoice No, Date, Vendor, GSTIN, Taxable, CGST, SGST, IGST, Total) from PDF & image invoices and export to Excel"
+description = "100% offline PDF text extractor with automatic per-page OCR fallback and desktop GUI."
 readme = "README.md"
-requires-python = ">=3.9"
-license = { text = "MIT" }
-authors = [{ name = "djbabu1cc-boop" }]
-keywords = ["invoice", "ocr", "gst", "pdf", "excel", "extraction"]
-classifiers = [
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Operating System :: Microsoft :: Windows",
-    "Operating System :: OS Independent",
-    "Topic :: Office/Business",
-]
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
 dependencies = [
     "pypdf>=4.2.0",
     "pypdfium2>=4.30.0",
@@ -29,11 +17,11 @@ dependencies = [
     "rapidocr-onnxruntime>=1.3.0,<2",
     "onnxruntime>=1.16.0",
     "pytesseract>=0.3.10",
-    "openpyxl>=3.1.2",
 ]
 
 [project.scripts]
-invoice-extractor = "invoice_extractor.__main__:main"
+pdf-ocr-extractor = "src.cli:run_cli"
 
-[tool.setuptools]
-packages = ["invoice_extractor"]
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
