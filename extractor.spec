@@ -18,6 +18,7 @@ hiddenimports = [
     "PIL",
     "PIL.Image",
     "pytesseract",
+    "openpyxl",
     "tkinter",
     "tkinter.ttk",
     "tkinter.filedialog",

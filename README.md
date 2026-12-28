@@ -20,7 +20,7 @@ A standalone Python desktop application (packaged as a Windows `.exe`) that extr
   - Merges broken line wraps and repairs hyphenated words across line breaks.
   - Optionally strips recurring headers/footers and standalone page numbers.
   - Detects headings (`##`), basic pipe tables (`| col | col |`), and inserts `<!-- Page N -->` / `---` markers in Markdown.
-  - Exports `.md`, `.txt`, or `.json` (with per-page metadata, character density, and OCR flags), plus an optional `manifest.json` summary.
+  - Exports `.md`, `.txt`, `.json` (with per-page metadata, character density, and OCR flags), or formatted `.xlsx` (Excel workbook with `Summary` and `Pages` sheets), plus an optional `manifest.json` summary.
 - **Desktop GUI & CLI**
   - Clean `tkinter`/`ttk` GUI with file/folder picker, output format selector, OCR DPI & low-confidence threshold controls, progress bar, live log, and a **Low-Confidence OCR Pages** report tab.
   - Minimal CLI mode for scripting and batch automation.

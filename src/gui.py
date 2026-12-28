@@ -81,7 +81,7 @@ class ExtractorGUI(tk.Tk):
         row1 = ttk.Frame(opt_frame)
         row1.pack(fill="x")
         ttk.Label(row1, text="Format:").pack(side="left")
-        ttk.Combobox(row1, textvariable=self.format_var, values=["md", "txt", "json"], width=7, state="readonly").pack(side="left", padx=(4, 14))
+        ttk.Combobox(row1, textvariable=self.format_var, values=["md", "txt", "json", "xlsx"], width=7, state="readonly").pack(side="left", padx=(4, 14))
         ttk.Label(row1, text="OCR Engine:").pack(side="left")
         ttk.Combobox(row1, textvariable=self.ocr_engine_var, values=["auto", "tesseract", "rapidocr"], width=10, state="readonly").pack(side="left", padx=(4, 14))
         ttk.Label(row1, text="OCR DPI:").pack(side="left")
