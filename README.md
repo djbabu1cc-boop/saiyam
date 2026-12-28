@@ -113,6 +113,9 @@ python -m src --input path/to/pdfs --output extracted_output --format md
 # Extract to JSON with custom DPI and confidence threshold
 python -m src --input scan.pdf --output out --format json --dpi 300 --low-conf 75
 
+# Extract to a formatted Excel workbook (.xlsx with Summary and Pages sheets)
+python -m src --input path/to/pdfs --output out --format xlsx
+
 # Keep recurring headers/footers and page numbers
 python -m src --input doc.pdf --output out --no-strip-headers --no-strip-page-numbers
 ```
