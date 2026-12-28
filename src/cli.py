@@ -1,16 +1,14 @@
-"""Command-line interface for PDF Text & OCR Extractor."""
+"""Command-line interface for Offline PDF Text & OCR Extractor."""
 
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
-from .config import AppConfig, get_github_token
+from .config import AppConfig
 from .extractor import PDFExtractor
 from .formatter import write_document_output, write_manifest
-from .github_publisher import GitHubPublisher
 from .ocr import detect_ocr_status
 
 
@@ -26,7 +24,7 @@ def collect_pdf_files(input_path: Path) -> list[Path]:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pdf-ocr-extractor",
-        description="Extract text from PDFs with automatic per-page OCR fallback and optional GitHub publishing.",
+        description="Offline PDF text extractor with automatic per-page OCR fallback.",
     )
     parser.add_argument("--input", "-i", help="PDF file or folder containing PDFs.")
     parser.add_argument("--output", "-o", default="extracted_output", help="Output directory (default: extracted_output).")
@@ -40,12 +38,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-strip-page-numbers", action="store_true", help="Keep standalone page numbers.")
     parser.add_argument("--no-page-markers", action="store_true", help="Omit page markers in .md/.txt output.")
     parser.add_argument("--no-manifest", action="store_true", help="Skip generating manifest.json.")
-    parser.add_argument("--push-github", action="store_true", help="Publish outputs to GitHub via Contents API.")
-    parser.add_argument("--dry-run", action="store_true", help="Preview GitHub file changes without uploading.")
-    parser.add_argument("--repo", help="GitHub repo in 'owner/repo' format (or set GITHUB_REPO).")
-    parser.add_argument("--branch", help="GitHub branch (default: main or GITHUB_BRANCH).")
-    parser.add_argument("--github-path", help="Destination folder inside GitHub repo (default: extracted).")
-    parser.add_argument("--commit-message", default="chore: publish extracted PDF text", help="Commit message prefix.")
     parser.add_argument("--check-ocr", action="store_true", help="Print OCR backend detection status and exit.")
     parser.add_argument("--gui", action="store_true", help="Force launch the desktop GUI.")
     return parser
@@ -123,34 +115,6 @@ def run_cli(argv: list[str] | None = None) -> int:
         print(f"\nLow-confidence OCR pages ({len(low_conf_all)}):")
         for item in low_conf_all:
             print(f"  - {item['file']} p.{item['page']}: {item['confidence']}% ({item['reason']})")
-
-    if args.push_github or args.dry_run:
-        repo = args.repo or cfg.github_repo
-        branch = args.branch or cfg.github_branch
-        gh_path = args.github_path if args.github_path is not None else cfg.github_path
-        token = get_github_token()
-
-        if not repo:
-            print("ERROR: --repo or GITHUB_REPO is required for GitHub publishing.", file=sys.stderr)
-            return 3
-        if not token:
-            print(
-                "ERROR: GITHUB_TOKEN is not set. Add it to .env or your environment before publishing.",
-                file=sys.stderr,
-            )
-            return 3
-
-        publisher = GitHubPublisher(repo=repo, token=token, branch=branch, base_path=gh_path)
-        result = publisher.publish(
-            out_files,
-            commit_message=args.commit_message,
-            dry_run=args.dry_run,
-            log_cb=print,
-        )
-        print("\nGitHub Publish Summary:")
-        print(json.dumps(result.to_dict(), indent=2))
-        if result.failed > 0:
-            return 4
 
     return 0
 

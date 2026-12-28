@@ -1,4 +1,4 @@
-"""Desktop GUI (tkinter/ttk) for PDF Text & OCR Extractor + GitHub Publisher."""
+"""Desktop GUI (tkinter/ttk) for Offline PDF Text & OCR Extractor."""
 
 from __future__ import annotations
 
@@ -10,25 +10,23 @@ from tkinter import filedialog, messagebox, scrolledtext, ttk
 
 from . import __app_name__, __version__
 from .cli import collect_pdf_files
-from .config import AppConfig, get_github_token
+from .config import AppConfig
 from .extractor import PDFExtractor
 from .formatter import write_document_output, write_manifest
-from .github_publisher import GitHubPublisher
 from .ocr import detect_ocr_status
 
 
 class ExtractorGUI(tk.Tk):
-    """Main desktop window."""
+    """Main desktop window (100% offline — no network code)."""
 
     def __init__(self) -> None:
         super().__init__()
-        self.title(f"{__app_name__} v{__version__}")
-        self.geometry("980x720")
-        self.minsize(820, 620)
+        self.title(f"{__app_name__} v{__version__} (Offline)")
+        self.geometry("940x640")
+        self.minsize(780, 540)
 
         self.cfg = AppConfig.from_env_and_file()
         self._msg_queue: queue.Queue[tuple[str, object]] = queue.Queue()
-        self._last_output_files: list[Path] = []
         self._busy = False
 
         # Tk variables
@@ -43,12 +41,6 @@ class ExtractorGUI(tk.Tk):
         self.page_markers_var = tk.BooleanVar(value=self.cfg.include_page_markers)
         self.manifest_var = tk.BooleanVar(value=self.cfg.generate_manifest)
 
-        self.repo_var = tk.StringVar(value=self.cfg.github_repo)
-        self.branch_var = tk.StringVar(value=self.cfg.github_branch)
-        self.gh_path_var = tk.StringVar(value=self.cfg.github_path)
-        self.commit_msg_var = tk.StringVar(value=self.cfg.commit_message)
-        self.token_var = tk.StringVar(value=get_github_token())
-
         self._build_ui()
         self._refresh_ocr_status()
         self.after(100, self._poll_queue)
@@ -62,6 +54,7 @@ class ExtractorGUI(tk.Tk):
         header = ttk.Frame(root)
         header.pack(fill="x", pady=(0, 6))
         ttk.Label(header, text=__app_name__, font=("Segoe UI", 14, "bold")).pack(side="left")
+        ttk.Label(header, text="  •  100% Offline Mode", foreground="#1b7f37", font=("Segoe UI", 10, "bold")).pack(side="left", padx=(6, 0))
         self.ocr_status_lbl = ttk.Label(header, text="Checking OCR...", foreground="#555555")
         self.ocr_status_lbl.pack(side="right")
 
@@ -103,34 +96,11 @@ class ExtractorGUI(tk.Tk):
         ttk.Checkbutton(row2, text="Include page markers", variable=self.page_markers_var).pack(side="left", padx=(0, 12))
         ttk.Checkbutton(row2, text="Generate manifest.json", variable=self.manifest_var).pack(side="left")
 
-        # GitHub Publishing frame
-        gh_frame = ttk.LabelFrame(root, text="3. GitHub Publishing (Optional)", padding=8)
-        gh_frame.pack(fill="x", **pad)
-        gh_frame.columnconfigure(1, weight=1)
-        gh_frame.columnconfigure(3, weight=1)
-
-        ttk.Label(gh_frame, text="Repo (owner/repo):").grid(row=0, column=0, sticky="w")
-        ttk.Entry(gh_frame, textvariable=self.repo_var).grid(row=0, column=1, sticky="ew", padx=6)
-        ttk.Label(gh_frame, text="Branch:").grid(row=0, column=2, sticky="w")
-        ttk.Entry(gh_frame, textvariable=self.branch_var, width=16).grid(row=0, column=3, sticky="ew", padx=6)
-
-        ttk.Label(gh_frame, text="Repo Folder:").grid(row=1, column=0, sticky="w", pady=(6, 0))
-        ttk.Entry(gh_frame, textvariable=self.gh_path_var).grid(row=1, column=1, sticky="ew", padx=6, pady=(6, 0))
-        ttk.Label(gh_frame, text="Token (.env or here):").grid(row=1, column=2, sticky="w", pady=(6, 0))
-        ttk.Entry(gh_frame, textvariable=self.token_var, show="*").grid(row=1, column=3, sticky="ew", padx=6, pady=(6, 0))
-
-        ttk.Label(gh_frame, text="Commit Message:").grid(row=2, column=0, sticky="w", pady=(6, 0))
-        ttk.Entry(gh_frame, textvariable=self.commit_msg_var).grid(row=2, column=1, columnspan=3, sticky="ew", padx=6, pady=(6, 0))
-
         # Action bar
         act_frame = ttk.Frame(root)
         act_frame.pack(fill="x", **pad)
         self.extract_btn = ttk.Button(act_frame, text="Extract PDFs", command=self._start_extraction)
         self.extract_btn.pack(side="left", padx=(0, 8))
-        self.dry_run_btn = ttk.Button(act_frame, text="Dry Run / Preview GitHub Changes", command=lambda: self._start_publish(dry_run=True))
-        self.dry_run_btn.pack(side="left", padx=(0, 8))
-        self.publish_btn = ttk.Button(act_frame, text="Push to GitHub", command=lambda: self._start_publish(dry_run=False))
-        self.publish_btn.pack(side="left")
         ttk.Button(act_frame, text="Check OCR Setup", command=self._show_ocr_setup).pack(side="right")
 
         # Progress bar
@@ -197,10 +167,7 @@ class ExtractorGUI(tk.Tk):
 
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy
-        state = "disabled" if busy else "normal"
-        self.extract_btn.configure(state=state)
-        self.dry_run_btn.configure(state=state)
-        self.publish_btn.configure(state=state)
+        self.extract_btn.configure(state="disabled" if busy else "normal")
 
     def _start_extraction(self) -> None:
         if self._busy:
@@ -214,13 +181,11 @@ class ExtractorGUI(tk.Tk):
             messagebox.showwarning("No PDFs Found", f"No .pdf files found in:\n{raw_in}")
             return
 
-        # Clear previous report
         for row in self.report_tree.get_children():
             self.report_tree.delete(row)
 
         self._set_busy(True)
         self.progress["value"] = 0
-        self._last_output_files = []
         threading.Thread(target=self._worker_extract, args=(pdfs,), daemon=True).start()
 
     def _worker_extract(self, pdfs: list[Path]) -> None:
@@ -280,51 +245,6 @@ class ExtractorGUI(tk.Tk):
         except Exception as exc:
             self._msg_queue.put(("error", f"Extraction failed: {exc}"))
 
-    def _start_publish(self, dry_run: bool) -> None:
-        if self._busy:
-            return
-        if not self._last_output_files:
-            out_dir = Path(self.output_var.get().strip() or "extracted_output")
-            if out_dir.is_dir():
-                files = sorted(p for p in out_dir.iterdir() if p.is_file() and p.suffix in {".md", ".txt", ".json"})
-            else:
-                files = []
-            if not files:
-                messagebox.showwarning("Nothing to Publish", "Run extraction first or choose an output folder containing .md/.txt/.json files.")
-                return
-        else:
-            files = list(self._last_output_files)
-
-        repo = self.repo_var.get().strip()
-        token = self.token_var.get().strip() or get_github_token()
-        if not repo:
-            messagebox.showwarning("Missing Repo", "Enter GitHub repository in 'owner/repo' format.")
-            return
-        if not token:
-            messagebox.showwarning("Missing Token", "Enter a GitHub token or set GITHUB_TOKEN in your .env / environment.")
-            return
-
-        self._set_busy(True)
-        threading.Thread(target=self._worker_publish, args=(files, repo, token, dry_run), daemon=True).start()
-
-    def _worker_publish(self, files: list[Path], repo: str, token: str, dry_run: bool) -> None:
-        try:
-            pub = GitHubPublisher(
-                repo=repo,
-                token=token,
-                branch=self.branch_var.get().strip() or "main",
-                base_path=self.gh_path_var.get().strip(),
-            )
-            res = pub.publish(
-                files,
-                commit_message=self.commit_msg_var.get().strip() or "chore: publish extracted PDF text",
-                dry_run=dry_run,
-                log_cb=lambda m: self._msg_queue.put(("log", m)),
-            )
-            self._msg_queue.put(("publish_done", res))
-        except Exception as exc:
-            self._msg_queue.put(("error", f"GitHub publish failed: {exc}"))
-
     def _poll_queue(self) -> None:
         try:
             while True:
@@ -343,20 +263,10 @@ class ExtractorGUI(tk.Tk):
                         values=(lc["file"], lc["page"], f"{lc['confidence']:.1f}%", lc["reason"]),
                     )
                 elif kind == "extract_done":
-                    self._last_output_files = list(payload)  # type: ignore[arg-type]
+                    files = list(payload)  # type: ignore[arg-type]
                     self.progress["value"] = 100
-                    self.status_lbl.configure(text=f"Done. Generated {len(self._last_output_files)} file(s).")
+                    self.status_lbl.configure(text=f"Done. Generated {len(files)} file(s).")
                     self._set_busy(False)
-                elif kind == "publish_done":
-                    res = payload
-                    self._set_busy(False)
-                    mode = "Dry Run Preview" if res.dry_run else "Publish Complete"
-                    lines = [f"{c.action.upper():<9} {c.repo_path} ({c.size_bytes} bytes)" for c in res.changes]
-                    summary = "\n".join(lines) if lines else "No files found."
-                    if res.errors:
-                        summary += "\n\nErrors:\n" + "\n".join(res.errors)
-                    self._log(f"=== {mode} ===\n{summary}")
-                    messagebox.showinfo(mode, summary)
                 elif kind == "error":
                     self._log(f"ERROR: {payload}")
                     self.status_lbl.configure(text="Error occurred. See log.")

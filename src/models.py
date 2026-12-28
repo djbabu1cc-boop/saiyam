@@ -1,4 +1,4 @@
-"""Data models for PDF extraction, OCR reporting, and GitHub publishing."""
+"""Data models for offline PDF extraction and OCR reporting."""
 
 from __future__ import annotations
 
@@ -62,45 +62,4 @@ class DocumentResult:
             "metadata": self.metadata,
             "errors": self.errors,
             "pages": pages_out,
-        }
-
-
-@dataclass
-class FileChange:
-    """A single file planned to be created or updated in GitHub."""
-
-    local_path: str
-    repo_path: str
-    action: str  # "create", "update", "unchanged"
-    size_bytes: int
-    existing_sha: str | None = None
-    reason: str = ""
-
-    def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
-
-
-@dataclass
-class PublishResult:
-    """Summary of a GitHub publish operation (or dry run)."""
-
-    dry_run: bool
-    repo: str
-    branch: str
-    changes: list[FileChange]
-    uploaded: int = 0
-    skipped: int = 0
-    failed: int = 0
-    errors: list[str] = field(default_factory=list)
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "dry_run": self.dry_run,
-            "repo": self.repo,
-            "branch": self.branch,
-            "uploaded": self.uploaded,
-            "skipped": self.skipped,
-            "failed": self.failed,
-            "errors": self.errors,
-            "changes": [c.to_dict() for c in self.changes],
         }

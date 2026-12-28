@@ -1,4 +1,4 @@
-"""Tests for src/ PDF Text & OCR Extractor and GitHub Publisher."""
+"""Tests for offline PDF Text & OCR Extractor."""
 
 from __future__ import annotations
 
@@ -6,10 +6,7 @@ import json
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from src.cli import run_cli
-from src.config import get_github_token, load_dotenv
 from src.extractor import PDFExtractor
 from src.formatter import (
     clean_page_text,
@@ -18,7 +15,6 @@ from src.formatter import (
     write_document_output,
     write_manifest,
 )
-from src.github_publisher import GitHubPublisher, git_blob_sha
 from src.models import DocumentResult, PageResult
 
 
@@ -116,7 +112,6 @@ def test_extractor_missing_file_and_mixed_pages(tmp_path: Path) -> None:
     assert missing.total_pages == 0
     assert missing.errors
 
-    # Test mixed PDF handling with mocked PdfReader and OCR
     fake_page_digital = MagicMock()
     fake_page_digital.extract_text.return_value = "A" * 100
     fake_page_digital.mediabox.width = 612
@@ -151,43 +146,6 @@ def test_extractor_missing_file_and_mixed_pages(tmp_path: Path) -> None:
     assert res.pages[1].low_confidence is True
 
 
-def test_github_publisher_dry_run_and_create(tmp_path: Path) -> None:
-    f1 = tmp_path / "new.md"
-    f1.write_text("hello new", encoding="utf-8")
-    f2 = tmp_path / "same.md"
-    f2.write_text("hello same", encoding="utf-8")
-    same_sha = git_blob_sha(f2.read_bytes())
-
-    pub = GitHubPublisher(repo="octocat/hello-world", token="ghp_test", branch="main", base_path="docs")
-
-    def fake_request(method: str, path: str, payload: dict | None = None):
-        if method == "GET" and "new.md" in path:
-            return 404, {}
-        if method == "GET" and "same.md" in path:
-            return 200, {"sha": same_sha}
-        if method == "PUT":
-            return 201, {"content": {"path": path}}
-        return 200, {}
-
-    with patch.object(pub, "_request", side_effect=fake_request) as mock_req:
-        dry = pub.publish([f1, f2], dry_run=True)
-        assert dry.dry_run is True
-        actions = {Path(c.local_path).name: c.action for c in dry.changes}
-        assert actions == {"new.md": "create", "same.md": "unchanged"}
-        assert all(call.args[0] == "GET" for call in mock_req.call_args_list)
-
-        live = pub.publish([f1, f2], dry_run=False)
-        assert live.uploaded == 1
-        assert live.skipped == 1
-        assert live.failed == 0
-
-
-def test_env_loading_and_cli_missing_input(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    env_file = tmp_path / ".env"
-    env_file.write_text("GITHUB_TOKEN=ghp_from_dotenv\n", encoding="utf-8")
-    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
-    load_dotenv(env_file)
-    assert get_github_token() == "ghp_from_dotenv"
-
+def test_cli_missing_input(tmp_path: Path) -> None:
     rc = run_cli(["--input", str(tmp_path / "missing.pdf")])
     assert rc == 2

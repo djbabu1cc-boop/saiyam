@@ -35,7 +35,7 @@ def load_dotenv(dotenv_path: str | Path = ".env") -> dict[str, str]:
 
 @dataclass
 class AppConfig:
-    """Application settings (never stores secrets on disk by default)."""
+    """Application settings (100% offline — no network credentials)."""
 
     output_dir: str = "extracted_output"
     output_format: str = "md"  # "md", "txt", "json"
@@ -49,10 +49,6 @@ class AppConfig:
     min_char_density: float = 0.05  # chars per 1000 sq pt
     low_confidence_threshold: float = 70.0
     generate_manifest: bool = True
-    github_repo: str = ""  # "owner/repo"
-    github_branch: str = "main"
-    github_path: str = "extracted"
-    commit_message: str = "chore: publish extracted PDF text"
     tesseract_cmd: str = ""
 
     @classmethod
@@ -70,12 +66,6 @@ class AppConfig:
                 pass
 
         cfg = cls(**data)  # type: ignore[arg-type]
-        if os.environ.get("GITHUB_REPO"):
-            cfg.github_repo = os.environ["GITHUB_REPO"]
-        if os.environ.get("GITHUB_BRANCH"):
-            cfg.github_branch = os.environ["GITHUB_BRANCH"]
-        if os.environ.get("GITHUB_PATH"):
-            cfg.github_path = os.environ["GITHUB_PATH"]
         if os.environ.get("TESSERACT_CMD"):
             cfg.tesseract_cmd = os.environ["TESSERACT_CMD"]
         return cfg
@@ -83,15 +73,3 @@ class AppConfig:
     def save(self, config_path: str | Path = DEFAULT_CONFIG_FILE) -> None:
         path = Path(config_path)
         path.write_text(json.dumps(asdict(self), indent=2), encoding="utf-8")
-
-
-def get_github_token(explicit_token: str | None = None) -> str:
-    """Resolve GitHub token from explicit arg, environment, or .env. Never hardcoded."""
-    if explicit_token and explicit_token.strip():
-        return explicit_token.strip()
-    load_dotenv()
-    for var in ("GITHUB_TOKEN", "GH_TOKEN"):
-        val = os.environ.get(var, "").strip()
-        if val:
-            return val
-    return ""
