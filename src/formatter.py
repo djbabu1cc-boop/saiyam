@@ -256,9 +256,8 @@ def write_excel_output(
     wb = openpyxl.Workbook()
     header_fill = PatternFill(start_color="1F4E78", end_color="1F4E78", fill_type="solid")
     header_font = Font(color="FFFFFF", bold=True)
-    warn_fill = PatternFill(start_color="FCE4D6", end_color="FCE4D6", fill_type="solid")
 
-    # Summary sheet
+    # Summary sheet (PDF details only)
     ws_sum = wb.active
     ws_sum.title = "Summary"
     ws_sum.append(["Field", "Value"])
@@ -268,31 +267,18 @@ def write_excel_output(
     summary_rows = [
         ("Source File", doc.file_name),
         ("Total Pages", doc.total_pages),
-        ("Digital Pages", doc.digital_pages),
-        ("OCR Pages", doc.ocr_pages),
-        ("Failed Pages", doc.failed_pages),
-        ("Low-Confidence OCR Pages", len(doc.low_confidence_pages)),
-        ("Errors", "; ".join(doc.errors) if doc.errors else "None"),
     ]
+    for key in ("title", "author", "subject"):
+        if doc.metadata.get(key):
+            summary_rows.append((key.title(), doc.metadata[key]))
     for label, value in summary_rows:
         ws_sum.append([label, value])
-    ws_sum.column_dimensions["A"].width = 28
-    ws_sum.column_dimensions["B"].width = 60
+    ws_sum.column_dimensions["A"].width = 24
+    ws_sum.column_dimensions["B"].width = 65
 
-    # Pages sheet
+    # Pages sheet (clean PDF content only — no internal OCR/app status columns)
     ws = wb.create_sheet(title="Pages")
-    headers = [
-        "Page",
-        "Method",
-        "Char Count",
-        "Char Density",
-        "OCR Engine",
-        "OCR Confidence %",
-        "Low Confidence",
-        "Warnings",
-        "Extracted Text",
-    ]
-    ws.append(headers)
+    ws.append(["Page", "Content"])
     for cell in ws[1]:
         cell.fill = header_fill
         cell.font = header_font
@@ -306,29 +292,15 @@ def write_excel_output(
             repeated_lines=repeated,
             markdown=False,
         )
-        ws.append(
-            [
-                p.page_number,
-                p.method,
-                p.char_count,
-                p.char_density,
-                p.ocr_engine or "",
-                p.ocr_confidence if p.ocr_confidence is not None else "",
-                "YES" if p.low_confidence else "NO",
-                "; ".join(p.warnings) if p.warnings else (p.error or ""),
-                cleaned,
-            ]
-        )
+        ws.append([p.page_number, cleaned])
         row_idx = ws.max_row
-        ws.cell(row=row_idx, column=9).alignment = Alignment(wrap_text=True, vertical="top")
-        if p.low_confidence or p.error:
-            ws.cell(row=row_idx, column=7).fill = warn_fill
+        ws.cell(row=row_idx, column=1).alignment = Alignment(horizontal="center", vertical="top")
+        ws.cell(row=row_idx, column=2).alignment = Alignment(wrap_text=True, vertical="top")
 
     ws.freeze_panes = "A2"
-    ws.auto_filter.ref = f"A1:I{ws.max_row}"
-    widths = {"A": 8, "B": 11, "C": 12, "D": 13, "E": 13, "F": 17, "G": 15, "H": 32, "I": 85}
-    for col, width in widths.items():
-        ws.column_dimensions[col].width = width
+    ws.auto_filter.ref = f"A1:B{ws.max_row}"
+    ws.column_dimensions["A"].width = 10
+    ws.column_dimensions["B"].width = 110
 
     wb.save(str(out_path))
     return out_path
