@@ -14,7 +14,7 @@ _PAGE_NUM_RE = re.compile(
     r"^\s*(?:page\s+\d+(?:\s*(?:of|/)\s*\d+)?|\d+\s*(?:of|/)\s*\d+|-\s*\d+\s*-|\d+)\s*$",
     re.IGNORECASE,
 )
-_TABLE_COL_SPLIT_RE = re.compile(r"\s{3,}|\t+")
+_TABLE_COL_SPLIT_RE = re.compile(r"\s{2,}|\t+")
 
 
 def _normalize_for_freq(line: str) -> str:
