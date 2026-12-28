@@ -100,7 +100,7 @@ python -m src --gui
 
 1. Click **Pick PDF** or **Pick Folder** to select input files.
 2. Choose your **Output Directory** and **Format** (`md`, `txt`, or `json`).
-3. Adjust **OCR Engine** (`auto`, `tesseract`, `rapidocr`), **OCR DPI** (default `300`), and **Low-Conf %** threshold (default `70`).
+3. Adjust **Enable OCR** (checked by default; uncheck for fast digital-text-only extraction), **OCR Engine** (`auto`, `tesseract`, `rapidocr`), **OCR DPI** (default `300`), and **Low-Conf %** threshold (default `70`).
 4. Toggle header/footer stripping, page number stripping, page markers, and `manifest.json`.
 5. Click **Extract PDFs**. Watch the **Live Log** and inspect flagged scans in the **Low-Confidence OCR Pages** tab.
 
