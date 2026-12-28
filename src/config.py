@@ -42,6 +42,7 @@ class AppConfig:
     strip_headers_footers: bool = True
     strip_page_numbers: bool = True
     include_page_markers: bool = True
+    enable_ocr: bool = True
     ocr_dpi: int = 300
     ocr_engine: str = "auto"  # "auto", "tesseract", "rapidocr"
     ocr_language: str = "eng"

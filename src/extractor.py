@@ -71,6 +71,7 @@ class PDFExtractor:
         *,
         min_digital_chars: int = 40,
         min_char_density: float = 0.05,
+        enable_ocr: bool = True,
         ocr_dpi: int = 300,
         ocr_engine: str = "auto",
         ocr_language: str = "eng",
@@ -79,6 +80,7 @@ class PDFExtractor:
     ) -> None:
         self.min_digital_chars = min_digital_chars
         self.min_char_density = min_char_density
+        self.enable_ocr = enable_ocr
         self.ocr_dpi = ocr_dpi
         self.low_confidence_threshold = low_confidence_threshold
         self.ocr = OCREngine(
@@ -170,8 +172,13 @@ class PDFExtractor:
 
                 needs_ocr = (char_count < self.min_digital_chars) or (density < self.min_char_density)
 
-                if not needs_ocr:
+                if not needs_ocr or not self.enable_ocr:
                     digital_count += 1
+                    warnings = (
+                        ["OCR skipped (disabled by user)."]
+                        if (needs_ocr and not self.enable_ocr)
+                        else []
+                    )
                     pages.append(
                         PageResult(
                             page_number=page_num,
@@ -179,6 +186,7 @@ class PDFExtractor:
                             method="digital",
                             char_count=char_count,
                             char_density=density,
+                            warnings=warnings,
                         )
                     )
                     continue

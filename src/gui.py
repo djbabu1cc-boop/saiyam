@@ -33,6 +33,7 @@ class ExtractorGUI(tk.Tk):
         self.input_var = tk.StringVar()
         self.output_var = tk.StringVar(value=self.cfg.output_dir)
         self.format_var = tk.StringVar(value=self.cfg.output_format)
+        self.enable_ocr_var = tk.BooleanVar(value=self.cfg.enable_ocr)
         self.dpi_var = tk.IntVar(value=self.cfg.ocr_dpi)
         self.ocr_engine_var = tk.StringVar(value=self.cfg.ocr_engine)
         self.low_conf_var = tk.DoubleVar(value=self.cfg.low_confidence_threshold)
@@ -82,6 +83,7 @@ class ExtractorGUI(tk.Tk):
         row1.pack(fill="x")
         ttk.Label(row1, text="Format:").pack(side="left")
         ttk.Combobox(row1, textvariable=self.format_var, values=["md", "txt", "json", "xlsx"], width=7, state="readonly").pack(side="left", padx=(4, 14))
+        ttk.Checkbutton(row1, text="Enable OCR", variable=self.enable_ocr_var).pack(side="left", padx=(0, 14))
         ttk.Label(row1, text="OCR Engine:").pack(side="left")
         ttk.Combobox(row1, textvariable=self.ocr_engine_var, values=["auto", "tesseract", "rapidocr"], width=10, state="readonly").pack(side="left", padx=(4, 14))
         ttk.Label(row1, text="OCR DPI:").pack(side="left")
@@ -194,6 +196,7 @@ class ExtractorGUI(tk.Tk):
         extractor = PDFExtractor(
             min_digital_chars=self.cfg.min_digital_chars,
             min_char_density=self.cfg.min_char_density,
+            enable_ocr=self.enable_ocr_var.get(),
             ocr_dpi=int(self.dpi_var.get()),
             ocr_engine=self.ocr_engine_var.get(),
             ocr_language=self.cfg.ocr_language,
